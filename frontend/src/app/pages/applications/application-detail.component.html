@@ -1,0 +1,238 @@
+<div class="page">
+  <a routerLink="/applications" class="muted small">← All candidates</a>
+
+  @if (loading()) {
+    <p class="muted">Loading…</p>
+  } @else if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  } @else {
+    @if (notice()) {
+      <div class="notice">{{ notice() }}</div>
+    }
+
+    <!-- 1. Candidate profile -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h1>{{ app()?.full_name || app()?.resume_filename }}</h1>
+          <p class="muted">
+            {{ app()?.current_title || '—' }}
+            @if (app()?.job) {
+              · applying for <strong>{{ app()?.job?.title }}</strong>
+            }
+          </p>
+        </div>
+        <div class="head-actions">
+          <button class="btn-secondary btn-sm" (click)="downloadResume()">Download resume</button>
+          <button class="btn-secondary btn-sm" (click)="openEdit()">Edit extracted data</button>
+        </div>
+      </div>
+
+      <div class="profile-grid">
+        <div><span class="lbl">Email</span>{{ app()?.email || '—' }}</div>
+        <div><span class="lbl">Phone</span>{{ app()?.phone || '—' }}</div>
+        <div><span class="lbl">Location</span>{{ app()?.location || '—' }}</div>
+        <div>
+          <span class="lbl">Experience</span>
+          {{ app()?.total_experience_years ?? 'unknown' }} yrs
+          @if (app()?.job?.min_experience_years != null) {
+            <span class="muted">· requires {{ app()?.job?.min_experience_years }}+</span>
+          }
+          @if (experienceOk() === false) {
+            <span class="exp-flag">below requirement</span>
+          }
+        </div>
+        <div class="span2">
+          <span class="lbl">Links</span>
+          @if ((app()?.links?.length ?? 0) > 0) {
+            @for (link of app()?.links ?? []; track link.url) {
+              <a [href]="link.url" target="_blank" rel="noopener">{{ link.label || link.url }}</a>
+            }
+          } @else {
+            —
+          }
+        </div>
+        <div class="span2">
+          <span class="lbl">Review status</span>
+          <select
+            class="status-select"
+            [(ngModel)]="selectedStatus"
+            (ngModelChange)="onStatusChange()"
+            [disabled]="savingStatus()"
+          >
+            @for (status of reviewStatuses; track status) {
+              <option [value]="status">{{ reviewLabels[status] }}</option>
+            }
+          </select>
+          <app-status-badge [status]="app()?.processing_state || ''" kind="processing" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 2+3. Skill-match panel -->
+    <section class="card">
+      <div class="section-head">
+        <h2>Skill match</h2>
+        <span class="muted small">AI-generated draft for HR review</span>
+      </div>
+      @if (!matches()) {
+        <p class="muted">Not analyzed yet — run analysis from the job page.</p>
+      } @else {
+        @if (app()?.matches_stale) {
+          <app-stale-banner [reasons]="app()?.stale_reasons || []" />
+        }
+        <div class="match-columns">
+          <div class="match-col matched">
+            <h3>Matched <span class="count">{{ matchedItems().length }}</span></h3>
+            @for (item of matchedItems(); track item.skill_name) {
+              <div class="match-item">
+                <div class="skill-line">{{ item.candidate_skill_name || item.skill_name }}</div>
+                @if (item.evidence_quote) {
+                  <blockquote>“{{ item.evidence_quote }}”</blockquote>
+                  <span class="muted small">{{ citation(item.evidence_page, item.evidence_section) }}</span>
+                }
+                @if (item.explanation) {
+                  <p class="muted small">{{ item.explanation }}</p>
+                }
+              </div>
+            } @empty {
+              <p class="muted small">None</p>
+            }
+          </div>
+          <div class="match-col partial">
+            <h3>Partial <span class="count">{{ partialItems().length }}</span></h3>
+            @for (item of partialItems(); track item.skill_name) {
+              <div class="match-item">
+                <div class="skill-line">{{ item.skill_name }}</div>
+                @if (item.evidence_quote) {
+                  <blockquote>“{{ item.evidence_quote }}”</blockquote>
+                  <span class="muted small">{{ citation(item.evidence_page, item.evidence_section) }}</span>
+                }
+                @if (item.explanation) {
+                  <p class="muted small">{{ item.explanation }}</p>
+                }
+              </div>
+            } @empty {
+              <p class="muted small">None</p>
+            }
+          </div>
+          <div class="match-col missing">
+            <h3>Missing <span class="count">{{ missingItems().length }}</span></h3>
+            @for (item of missingItems(); track item.skill_name) {
+              <div class="match-item">
+                <div class="skill-line">{{ item.skill_name }}</div>
+                <p class="muted small">
+                  {{ item.explanation || 'No evidence found in the resume' }}
+                </p>
+              </div>
+            } @empty {
+              <p class="muted small">None</p>
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- 4. Evaluation summary -->
+    <section class="card">
+      <div class="section-head">
+        <h2>Evaluation summary</h2>
+        <span class="muted small">AI-generated draft for HR review</span>
+      </div>
+      @if (!evaluation()) {
+        <p class="muted">Not analyzed yet.</p>
+      } @else {
+        @if (app()?.evaluation_stale) {
+          <app-stale-banner [reasons]="app()?.stale_reasons || []" />
+        }
+        <p class="summary">{{ evaluation()?.summary }}</p>
+        @if (evaluation()?.evidence?.length) {
+          <h3 class="ev-title">Evidence</h3>
+          <ul class="evidence-list">
+            @for (ev of evaluation()?.evidence ?? []; track $index) {
+              <li>
+                <blockquote>“{{ ev.quote }}”</blockquote>
+                <span class="muted small">{{ citation(ev.page, ev.section) }}</span>
+              </li>
+            }
+          </ul>
+        }
+        <p class="muted small provenance">
+          Model {{ evaluation()?.model }} · prompt {{ evaluation()?.prompt_version }}
+        </p>
+      }
+    </section>
+
+    <!-- 5. HR edit form -->
+    @if (showEdit()) {
+      <section class="card edit-card">
+        <h2>Edit extracted data</h2>
+        <p class="muted small">
+          Corrections do not recompute AI output — staleness flags appear where inputs changed.
+        </p>
+        <div class="two-col">
+          <div class="field">
+            <label>Full name @if (hrEdited().has('full_name')) {<span class="hr-flag">edited by HR</span>}</label>
+            <input [(ngModel)]="editFullName" />
+          </div>
+          <div class="field">
+            <label>Email @if (hrEdited().has('email')) {<span class="hr-flag">edited by HR</span>}</label>
+            <input [(ngModel)]="editEmail" />
+          </div>
+          <div class="field">
+            <label>Phone @if (hrEdited().has('phone')) {<span class="hr-flag">edited by HR</span>}</label>
+            <input [(ngModel)]="editPhone" />
+          </div>
+          <div class="field">
+            <label>Location @if (hrEdited().has('location')) {<span class="hr-flag">edited by HR</span>}</label>
+            <input [(ngModel)]="editLocation" />
+          </div>
+          <div class="field">
+            <label>Current title @if (hrEdited().has('current_title')) {<span class="hr-flag">edited by HR</span>}</label>
+            <input [(ngModel)]="editCurrentTitle" />
+          </div>
+          <div class="field">
+            <label>Total experience (years) @if (hrEdited().has('total_experience_years')) {<span class="hr-flag">edited by HR</span>}</label>
+            <input type="number" step="0.1" min="0" [(ngModel)]="editYears" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Skills — remove or add (added skills are marked "Added by HR")</label>
+          <div class="chips">
+            @for (skill of editSkills; track skill) {
+              <app-skill-chip [label]="skill" [removable]="true" (removed)="removeEditSkill(skill)" />
+            }
+          </div>
+          <input
+            class="skill-add"
+            [(ngModel)]="editSkillInput"
+            (keydown.enter)="$event.preventDefault(); addEditSkill()"
+            placeholder="Add a skill and press Enter"
+          />
+        </div>
+        @if (editError()) {
+          <p class="error-text">{{ editError() }}</p>
+        }
+        <div class="modal-actions">
+          <button class="btn-secondary" (click)="showEdit.set(false)">Cancel</button>
+          <button class="btn-primary" (click)="saveEdit()" [disabled]="savingEdit()">
+            {{ savingEdit() ? 'Saving…' : 'Save changes' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- 7. Re-run -->
+    <section class="card rerun-card">
+      <div>
+        <h2>Re-run AI analysis</h2>
+        <p class="muted small">
+          Re-extracts, re-matches and re-summarizes. Overwrites current AI results.
+        </p>
+      </div>
+      <button class="btn-secondary" (click)="rerun()" [disabled]="rerunning()">
+        {{ rerunning() ? 'Queueing…' : 'Re-run AI analysis' }}
+      </button>
+    </section>
+  }
+</div>

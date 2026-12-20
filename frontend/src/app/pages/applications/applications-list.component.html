@@ -1,0 +1,90 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Candidates</h1>
+      <p class="muted">All applications across jobs</p>
+    </div>
+    <a class="btn-secondary" routerLink="/jobs">Jobs</a>
+  </header>
+
+  <div class="filters card">
+    <input
+      class="grow"
+      type="search"
+      placeholder="Search name, email, title, skill…"
+      [(ngModel)]="q"
+      (ngModelChange)="onSearchInput()"
+    />
+    <select [(ngModel)]="jobId" (ngModelChange)="onFilterChange()">
+      <option value="">All jobs</option>
+      @for (job of jobs(); track job.id) {
+        <option [value]="job.id">{{ job.title }}</option>
+      }
+    </select>
+    <input
+      type="text"
+      list="skill-options"
+      placeholder="Skill"
+      [(ngModel)]="skill"
+      (ngModelChange)="onSearchInput()"
+    />
+    <datalist id="skill-options">
+      @for (skill of skillOptions(); track skill) {
+        <option [value]="skill"></option>
+      }
+    </datalist>
+    <select [(ngModel)]="processingState" (ngModelChange)="onFilterChange()">
+      <option value="">Any state</option>
+      @for (state of processingStates; track state) {
+        <option [value]="state">{{ processingLabels[state] }}</option>
+      }
+    </select>
+    <select [(ngModel)]="reviewStatus" (ngModelChange)="onFilterChange()">
+      <option value="">Any status</option>
+      @for (status of reviewStatuses; track status) {
+        <option [value]="status">{{ reviewLabels[status] }}</option>
+      }
+    </select>
+    @if (hasFilters()) {
+      <button class="btn-secondary btn-sm" (click)="clearFilters()">Clear</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="muted">Loading…</p>
+  } @else if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  } @else if (applications().length === 0) {
+    <div class="card empty-state">
+      <h2>No candidates found</h2>
+      <p class="muted">
+        {{ hasFilters() ? 'Try loosening the filters.' : 'Upload resumes from a job page first.' }}
+      </p>
+    </div>
+  } @else {
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Current title</th>
+          <th>Job</th>
+          <th>Status</th>
+          <th>State</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (app of applications(); track app.id) {
+          <tr class="clickable" (click)="open(app)">
+            <td><strong>{{ displayName(app) }}</strong></td>
+            <td>{{ app.email || '—' }}</td>
+            <td>{{ app.current_title || '—' }}</td>
+            <td>{{ jobTitle().get(app.job_id) || '—' }}</td>
+            <td><app-status-badge [status]="app.review_status" kind="review" /></td>
+            <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

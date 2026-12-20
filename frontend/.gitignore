@@ -1,0 +1,14 @@
+# Dependencies
+/node_modules
+
+# Build outputs
+/dist
+/out-tsc
+
+# Misc
+/.angular/cache
+npm-debug.log
+yarn-error.log
+
+# Env
+.env

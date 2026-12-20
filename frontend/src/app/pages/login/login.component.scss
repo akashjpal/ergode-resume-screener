@@ -1,0 +1,25 @@
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 32px;
+
+  h1 { margin-bottom: 6px; font-size: 20px; }
+  p { margin: 0 0 22px; }
+}
+
+.field { margin-bottom: 16px; }
+.field input { width: 100%; }
+
+.login-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+}

@@ -1,0 +1,126 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Jobs</h1>
+      <p class="muted">Signed in as {{ userName() }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="openCreate()">+ New job</button>
+      <a class="btn-secondary" routerLink="/applications">Candidates</a>
+      <button class="btn-secondary" (click)="signOut()">Sign out</button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="muted">Loading jobsâ€¦</p>
+  } @else if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  } @else if (jobs().length === 0) {
+    <div class="card empty-state">
+      <h2>No jobs yet</h2>
+      <p class="muted">Create your first job to start collecting resumes.</p>
+      <button class="btn-primary" (click)="openCreate()">+ New job</button>
+    </div>
+  } @else {
+    <div class="job-grid">
+      @for (job of jobs(); track job.id) {
+        <div class="card job-card" [routerLink]="['/jobs', job.id]">
+          <div class="job-card-top">
+            <h3>{{ job.title }}</h3>
+            <span class="open-badge" [class.closed]="!job.is_open">
+              {{ job.is_open ? 'Open' : 'Closed' }}
+            </span>
+          </div>
+          <p class="muted small job-meta">
+            {{ job.department || 'â€”' }} Â· {{ job.location || 'â€”' }}
+            @if (job.min_experience_years != null) {
+              Â· {{ job.min_experience_years }}+ yrs
+            }
+          </p>
+          <div class="count-row">
+            @for (state of states; track state) {
+              <span class="count-pill">
+                <strong>{{ job.resume_counts[state] ?? 0 }}</strong>
+                {{ stateLabels[state] }}
+              </span>
+            }
+          </div>
+          <div class="job-card-bottom">
+            <div class="skills-line">
+              @for (skill of job.skills.slice(0, 5); track skill) {
+                <app-skill-chip [label]="skill" />
+              }
+              @if (job.skills.length > 5) {
+                <span class="muted small">+{{ job.skills.length - 5 }} more</span>
+              }
+            </div>
+            @if (job.is_open) {
+              <button
+                class="btn-danger-ghost btn-sm"
+                (click)="closeJob(job, $event)"
+              >
+                Close job
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Create job modal -->
+@if (showCreate()) {
+  <div class="modal-backdrop" (click)="showCreate.set(false)">
+    <div class="card modal" (click)="$event.stopPropagation()">
+      <h2>New job</h2>
+      <div class="field">
+        <label for="job-title">Title *</label>
+        <input id="job-title" [(ngModel)]="newTitle" placeholder="Senior Backend Engineer" />
+      </div>
+      <div class="two-col">
+        <div class="field">
+          <label for="job-dept">Department</label>
+          <input id="job-dept" [(ngModel)]="newDepartment" />
+        </div>
+        <div class="field">
+          <label for="job-loc">Location</label>
+          <input id="job-loc" [(ngModel)]="newLocation" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="job-desc">Description</label>
+        <textarea id="job-desc" rows="3" [(ngModel)]="newDescription"></textarea>
+      </div>
+      <div class="field narrow">
+        <label for="job-years">Minimum experience (years)</label>
+        <input id="job-years" type="number" min="0" [(ngModel)]="newMinYears" />
+      </div>
+      <div class="field">
+        <label for="job-skill">Required skills (Enter to add, max 30)</label>
+        <input
+          id="job-skill"
+          [(ngModel)]="newSkillInput"
+          (keydown.enter)="$event.preventDefault(); addSkill()"
+          placeholder="Python, PostgreSQLâ€¦"
+        />
+        @if (newSkills.length > 0) {
+          <div class="chips">
+            @for (skill of newSkills; track skill) {
+              <app-skill-chip [label]="skill" [removable]="true" (removed)="removeSkill(skill)" />
+            }
+          </div>
+        }
+      </div>
+      @if (createError()) {
+        <p class="error-text">{{ createError() }}</p>
+      }
+      <div class="modal-actions">
+        <button class="btn-secondary" (click)="showCreate.set(false)">Cancel</button>
+        <button class="btn-primary" (click)="createJob()" [disabled]="creating()">
+          {{ creating() ? 'Creatingâ€¦' : 'Create job' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

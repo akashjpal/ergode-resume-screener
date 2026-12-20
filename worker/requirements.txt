@@ -1,0 +1,5 @@
+supabase
+pymupdf
+openai
+pydantic
+python-dotenv

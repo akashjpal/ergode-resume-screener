@@ -1,0 +1,31 @@
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 18px;
+
+  p { margin: 4px 0 0; }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  align-items: center;
+
+  input, select { min-width: 130px; }
+  .grow { flex: 1 1 220px; }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+}
