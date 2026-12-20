@@ -32,7 +32,7 @@ Password: test-password
 | API | Node.js + Express + TypeScript + Zod | Small, explicit REST API with strict schema validation |
 | Database / Storage / Auth backend | Supabase (Postgres) | Managed Postgres with JSONB (AI documents), RLS deny-by-default, private storage bucket |
 | AI worker | Python 3.13, **Google ADK** graph workflow, LiteLLM → OpenRouter | The 3-step analysis runs as one ADK `Workflow` (LLM agents + Python function nodes) so the pipeline is inspectable; OpenRouter keeps the model provider swappable |
-| Deployment | Docker (multi-stage), Render | One image serves the built SPA + API; a second service runs the worker |
+| Deployment | Docker (multi-stage), Render | **One container serves the built SPA + API and runs the worker process** — deployed as a single Render web service |
 
 ## Architecture overview
 
