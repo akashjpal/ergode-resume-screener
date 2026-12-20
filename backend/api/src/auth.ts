@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { randomBytes } from 'crypto';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { rateLimit } from 'express-rate-limit';
 import { supabase } from './supabase';
 import { asyncHandler, hashToken, SESSION_COOKIE } from './middleware';
 
@@ -33,18 +32,6 @@ const loginSchema = z.object({
 });
 
 /**
- * Login rate limit: 5 attempts per 15 min per IP, standard headers.
- * Applied to the login route ONLY.
- */
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: 'Too many login attempts. Try again later.' },
-});
-
-/**
  * Escape LIKE/ILIKE wildcards so a value containing % or _ is matched
  * literally, then use ilike for a case-insensitive exact match
  * (the equivalent of SQL lower(email) = lower($1)).
@@ -55,7 +42,6 @@ function escapeIlike(value: string): string {
 
 router.post(
   '/login',
-  loginLimiter,
   asyncHandler(async (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
