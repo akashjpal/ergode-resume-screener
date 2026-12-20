@@ -13,13 +13,19 @@ import type { ApplicationRow, JobRow, Staleness } from './types';
  * BOTH SIDES MUST PRODUCE BYTE-IDENTICAL CANONICAL STRINGS. The rules are:
  *
  * 1. The canonical string is JSON with:
- *      - keys in EXACTLY the order shown below (Python: build a dict in that
- *        insertion order, or sort_keys with that order),
+ *      - OBJECT KEYS SORTED RECURSIVELY (default lexicographic order; Python:
+ *        json.dumps(obj, sort_keys=True)). This makes the hash independent of
+ *        Postgres JSONB key reordering. Arrays keep their order.
+ *        (All keys in the hashed docs are ASCII, so JS UTF-16 sort and
+ *        Python code-point sort agree.)
  *      - separators (',', ':') i.e. NO spaces (Python:
- *        json.dumps(obj, separators=(',', ':'), ensure_ascii=False)),
- *      - ensure_ascii=False (JS JSON.stringify emits raw UTF-8 for non-ASCII;
- *        Python's default ensure_ascii=True would escape and break the hash),
- *      - UTF-8 encoded before hashing.
+ *        json.dumps(obj, sort_keys=True, separators=(',', ':'),
+ *                   ensure_ascii=False)),
+ *      - ensure_ascii=False (JS emits raw UTF-8 for non-ASCII; Python's
+ *        default ensure_ascii=True would escape and break the hash),
+ *      - UTF-8 encoded before hashing. Hashed docs contain only strings,
+ *        ints, bools and nulls (no floats, whose formatting differs between
+ *        JS and Python).
  * 2. Hash = lowercase hex sha256 of the UTF-8 canonical string
  *    (Python: hashlib.sha256(canonical.encode('utf-8')).hexdigest()).
  * 3. Skill normalization: trim, collapse internal whitespace runs to a single
@@ -65,9 +71,34 @@ function sha256Hex(input: string): string {
 }
 
 /**
+ * JSON.stringify with object keys sorted recursively (arrays keep order,
+ * undefined object properties are omitted like JSON.stringify). Matches the
+ * worker's json.dumps(obj, sort_keys=True, separators=(',', ':'),
+ * ensure_ascii=False).
+ */
+export function canonicalStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value) ?? 'null';
+  }
+  if (Array.isArray(value)) {
+    return '[' + value.map((item) => canonicalStringify(item === undefined ? null : item)).join(',') + ']';
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj)
+    .filter((key) => obj[key] !== undefined)
+    .sort();
+  return (
+    '{' +
+    keys
+      .map((key) => JSON.stringify(key) + ':' + canonicalStringify(obj[key]))
+      .join(',') +
+    '}'
+  );
+}
+
+/**
  * Hash of everything that determines the MATCHES output.
- * Canonical (key order matters, see header comment):
- *   {"skills":["...","..."],"resume_sha256":"...","prompt_version":"...","model":"..."}
+ * Canonical (recursively sorted keys, see header comment).
  */
 export function computeMatchesInputsHash(
   jobSkills: string[],
@@ -75,7 +106,7 @@ export function computeMatchesInputsHash(
   promptVersion: string,
   model: string
 ): string {
-  const canonical = JSON.stringify({
+  const canonical = canonicalStringify({
     skills: normalizeSkillSet(jobSkills),
     resume_sha256: resumeSha256,
     prompt_version: promptVersion,
@@ -86,8 +117,7 @@ export function computeMatchesInputsHash(
 
 /**
  * Hash of everything that determines the EVALUATION output.
- * Canonical (key order matters, see header comment):
- *   {"matches_inputs_hash":"...","skills":<skills doc|null>,"experience":<experience doc|null>}
+ * Canonical (recursively sorted keys, see header comment).
  *
  * skillsDoc / experienceDoc are the JSON documents as stored in the
  * applications row (arrays of skill objects / experience entries), or null.
@@ -97,7 +127,7 @@ export function computeEvaluationInputsHash(
   skillsDoc: unknown,
   experienceDoc: unknown
 ): string {
-  const canonical = JSON.stringify({
+  const canonical = canonicalStringify({
     matches_inputs_hash: matchesInputsHash,
     skills: skillsDoc ?? null,
     experience: experienceDoc ?? null,
@@ -200,6 +230,12 @@ export function deriveStaleReasons(
 
   const staleReasons: string[] = [];
   if (jobRequirementsChanged) staleReasons.push('job requirements changed');
+  if (matchesStale && !jobRequirementsChanged) {
+    staleReasons.push('analysis inputs changed');
+  }
+  if (evaluationStale) {
+    staleReasons.push('extracted skills or experience changed since analysis');
+  }
 
   return {
     matches_stale: matchesStale,

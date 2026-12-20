@@ -45,9 +45,11 @@
         <div class="span2">
           <span class="lbl">Links</span>
           @if ((app()?.links?.length ?? 0) > 0) {
-            @for (link of app()?.links ?? []; track link.url) {
-              <a [href]="link.url" target="_blank" rel="noopener">{{ link.label || link.url }}</a>
-            }
+            <ul class="links-list">
+              @for (link of app()?.links ?? []; track link.url) {
+                <li><a [href]="link.url" target="_blank" rel="noopener">{{ link.label || link.url }}</a></li>
+              }
+            </ul>
           } @else {
             —
           }
@@ -72,14 +74,19 @@
     <!-- 2+3. Skill-match panel -->
     <section class="card">
       <div class="section-head">
-        <h2>Skill match</h2>
+        <h2>
+          Skill match
+          @if (app()?.matches_stale) {
+            <span class="stale-pill" title="Job requirements or analysis inputs changed">Stale</span>
+          }
+        </h2>
         <span class="muted small">AI-generated draft for HR review</span>
       </div>
       @if (!matches()) {
         <p class="muted">Not analyzed yet — run analysis from the job page.</p>
       } @else {
         @if (app()?.matches_stale) {
-          <app-stale-banner [reasons]="app()?.stale_reasons || []" />
+          <app-stale-banner [reasons]="app()?.stale_reasons || []" [always]="true" />
         }
         <div class="match-columns">
           <div class="match-col matched">
@@ -136,14 +143,19 @@
     <!-- 4. Evaluation summary -->
     <section class="card">
       <div class="section-head">
-        <h2>Evaluation summary</h2>
+        <h2>
+          Evaluation summary
+          @if (app()?.evaluation_stale) {
+            <span class="stale-pill" title="Extracted skills or experience changed since analysis">Stale</span>
+          }
+        </h2>
         <span class="muted small">AI-generated draft for HR review</span>
       </div>
       @if (!evaluation()) {
         <p class="muted">Not analyzed yet.</p>
       } @else {
         @if (app()?.evaluation_stale) {
-          <app-stale-banner [reasons]="app()?.stale_reasons || []" />
+          <app-stale-banner [reasons]="app()?.stale_reasons || []" [always]="true" />
         }
         <p class="summary">{{ evaluation()?.summary }}</p>
         @if (evaluation()?.evidence?.length) {
@@ -157,9 +169,6 @@
             }
           </ul>
         }
-        <p class="muted small provenance">
-          Model {{ evaluation()?.model }} · prompt {{ evaluation()?.prompt_version }}
-        </p>
       }
     </section>
 

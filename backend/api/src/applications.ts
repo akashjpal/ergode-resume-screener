@@ -49,14 +49,6 @@ const REVIEW_STATUSES = [
   'hired',
 ] as const;
 
-/**
- * Make a raw string safe inside a PostgREST .or(...) ilike value:
- * escape LIKE wildcards and drop characters that would break the or() syntax.
- */
-function sanitizeSearchTerm(term: string): string {
-  return term.replace(/[\\%_,()]/g, ' ').trim();
-}
-
 /** Attach staleness flags to a list of application rows. */
 async function withStaleness(
   rows: ApplicationRow[]
@@ -118,9 +110,12 @@ router.get(
         return;
       }
     }
-    if (typeof skill !== 'string' || typeof q !== 'string') {
-      if (skill !== undefined || q !== undefined) {
-        res.status(400).json({ error: 'Invalid query parameter' });
+    for (const [name, value] of [
+      ['skill', skill],
+      ['q', q],
+    ] as const) {
+      if (value !== undefined && typeof value !== 'string') {
+        res.status(400).json({ error: `Invalid ${name} parameter` });
         return;
       }
     }
@@ -138,22 +133,22 @@ router.get(
       query = query.eq('job_id', jobId);
     }
     if (typeof skill === 'string' && skill !== '') {
-      // jsonb containment: skills @> [{"normalized_name": "..."}]
-      query = query.contains('skills', [{ normalized_name: skill.toLowerCase() }]);
+      // jsonb containment: skills @> [{"normalized_name": "..."}].
+      // Pass a JSON string: supabase-js serializes JS arrays as Postgres
+      // array syntax (cs.{...}) which is invalid JSON for a jsonb column.
+      const normalized = normalizeSkill(skill);
+      if (normalized !== '') {
+        query = query.contains(
+          'skills',
+          JSON.stringify([{ normalized_name: normalized }])
+        );
+      }
     }
     if (typeof reviewStatus === 'string' && reviewStatus !== '') {
       query = query.eq('review_status', reviewStatus);
     }
     if (typeof processingState === 'string' && processingState !== '') {
       query = query.eq('processing_state', processingState);
-    }
-    if (typeof q === 'string' && q.trim() !== '') {
-      const term = sanitizeSearchTerm(q.trim());
-      if (term !== '') {
-        query = query.or(
-          `full_name.ilike.%${term}%,email.ilike.%${term}%,current_title.ilike.%${term}%`
-        );
-      }
     }
 
     const { data, error } = await query;
@@ -165,13 +160,19 @@ router.get(
 
     let rows = (data ?? []) as unknown as ApplicationRow[];
 
-    // Free-text search over the skills jsonb (PostgREST cannot ilike a
-    // jsonb column inline), client-side on top of the SQL or() filter.
+    // Free-text search across name / email / title / skills (PostgREST
+    // cannot ilike a jsonb column inline). OR semantics, client-side on top
+    // of the SQL filters above.
     if (typeof q === 'string' && q.trim() !== '') {
       const needle = q.trim().toLowerCase();
-      rows = rows.filter((row) =>
-        JSON.stringify(row.skills ?? []).toLowerCase().includes(needle)
-      );
+      rows = rows.filter((row) => {
+        const text = [row.full_name, row.email, row.current_title]
+          .filter((value): value is string => typeof value === 'string')
+          .join(' ')
+          .toLowerCase();
+        const skills = JSON.stringify(row.skills ?? []).toLowerCase();
+        return text.includes(needle) || skills.includes(needle);
+      });
     }
 
     res.status(200).json(await withStaleness(rows));

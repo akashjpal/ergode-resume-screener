@@ -1,54 +1,57 @@
 -- ============================================================
 -- seed.sql — Phase P1, Step 1.4
--- Seeds one HR account + 1–2 demo jobs.
+-- Seeds one HR account + 2 demo jobs. Idempotent: safe to re-run.
 --
--- NOT idempotent by default: re-running inserts a second HR user on
--- conflict of email? No — email is UNIQUE, so the ON CONFLICT below
--- makes the HR user upsert-safe. Demo jobs are always inserted; run
--- once per fresh database.
+-- Plain PostgreSQL — run it in the Supabase SQL editor OR psql.
+-- The bcrypt hash is computed in-database with pgcrypto (bcrypt,
+-- $2a$ format — compatible with bcryptjs in the API) at insert time.
 --
--- Usage (psql — the Supabase SQL editor does NOT support \set / :vars;
--- use the psql command line):
---
---   psql "$SUPABASE_DB_URL" \
---     -v hr_seed_email="$HR_SEED_EMAIL" \
---     -v hr_seed_password_hash="$(node -e "console.log(require('bcryptjs').hashSync(process.argv[1],10))" "$HR_SEED_PASSWORD")" \
---     -f supabase/seed/seed.sql
---
--- The bcrypt hash is computed at seed time (never commit the password
--- or its hash).
+-- BEFORE RUNNING: edit the two values inside the DO block below
+-- (v_email / v_password) to your chosen HR login. They correspond
+-- to HR_SEED_EMAIL / HR_SEED_PASSWORD in .env — keep them in sync.
+-- Never commit real credentials.
 -- ============================================================
 
-\set ON_ERROR_STOP on
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- 1. HR account (upsert so re-seeding keeps the same user id)
-INSERT INTO hr_users (email, password_hash, name)
-VALUES (
-  :'hr_seed_email',
-  :'hr_seed_password_hash',
-  'Demo HR'
-)
-ON CONFLICT (email) DO UPDATE
-  SET password_hash = EXCLUDED.password_hash;
+DO $$
+DECLARE
+  -- >>> EDIT THESE TWO LINES <<<
+  v_email    text := '[EMAIL]';
+  v_password text := '[PASSWORD]';
 
--- 2. Demo jobs (skills = JSONB array of display strings)
-INSERT INTO jobs (title, department, location, description, skills, min_experience_years, created_by)
-VALUES
-  (
+  v_user_id uuid;
+BEGIN
+  -- 1. HR account (upsert so re-seeding keeps the same user id
+  --    and refreshes the password hash)
+  INSERT INTO hr_users (email, password_hash, name)
+  VALUES (v_email, crypt(v_password, gen_salt('bf', 10)), 'Demo HR')
+  ON CONFLICT (email) DO UPDATE
+    SET password_hash = EXCLUDED.password_hash
+  RETURNING id INTO v_user_id;
+
+  -- 2. Demo jobs (skills = JSONB array of display strings).
+  --    WHERE NOT EXISTS keeps re-runs from duplicating the demo jobs.
+  INSERT INTO jobs (title, department, location, description, skills, min_experience_years, created_by)
+  SELECT
     'Senior Backend Engineer',
     'Engineering',
     'Remote',
     'Build and operate scalable services in Python. Strong Postgres and Docker experience required.',
     '["Python", "PostgreSQL", "Docker", "REST APIs"]'::jsonb,
     5,
-    (SELECT id FROM hr_users WHERE email = :'hr_seed_email')
-  ),
-  (
+    v_user_id
+  WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE title = 'Senior Backend Engineer');
+
+  INSERT INTO jobs (title, department, location, description, skills, min_experience_years, created_by)
+  SELECT
     'Frontend Engineer',
     'Engineering',
     'Bengaluru, India',
     'Ship polished user-facing features with Angular and TypeScript.',
     '["Angular", "TypeScript", "CSS"]'::jsonb,
     2,
-    (SELECT id FROM hr_users WHERE email = :'hr_seed_email')
-  );
+    v_user_id
+  WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE title = 'Frontend Engineer');
+END
+$$;

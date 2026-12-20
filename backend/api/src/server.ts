@@ -22,6 +22,15 @@ app.disable('x-powered-by');
 app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 
+// API responses are dynamic per request. Without explicit cache directives
+// browsers may satisfy repeated GETs (e.g. the 2.5s polling of
+// /api/applications?...) from their HTTP cache and show stale rows.
+// Force no-store for everything under /api.
+app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
 // --- health check (open) ---
 app.get(
   '/api/health',

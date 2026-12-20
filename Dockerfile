@@ -30,6 +30,7 @@ RUN npx tsc
 # ---- Stage 3: runtime ---------------------------------------
 FROM node:20-slim AS runtime
 ENV NODE_ENV=production
+ENV PYTHONUTF8=1
 
 # Python 3 + venv support for the worker
 RUN apt-get update \
@@ -41,7 +42,7 @@ WORKDIR /app
 # Python worker dependencies (cached until requirements change)
 COPY worker/requirements.txt /app/worker/requirements.txt
 RUN python3 -m venv /app/venv \
-    && /app/venv/bin/pip install --no-cache-dir -r /app/worker/requirements.txt
+    && /app/venv/bin/pip install --no-cache-dir --retries 5 --timeout 120 -r /app/worker/requirements.txt
 ENV PATH="/app/venv/bin:${PATH}"
 
 # Node API production dependencies (cached until lockfile changes)

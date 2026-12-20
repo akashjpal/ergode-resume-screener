@@ -131,14 +131,11 @@ def mark_failed(queue_job_id, error):
 def download_resume(resume_path):
     """Download the resume file as bytes from the private 'resumes' bucket.
 
-    resume_path is the Storage key (e.g. 'resumes/{id}.pdf'); the bucket
-    prefix is stripped when present so the key stays bucket-relative.
+    resume_path is the full Storage key inside the bucket (e.g.
+    'resumes/{id}.pdf' — the API uploads and downloads with this exact key),
+    so it is used verbatim. Do NOT strip a leading 'resumes/' prefix.
     """
-    path = str(resume_path)
-    prefix = RESUME_BUCKET + "/"
-    if path.startswith(prefix):
-        path = path[len(prefix):]
-    data = client().storage.from_(RESUME_BUCKET).download(path)
+    data = client().storage.from_(RESUME_BUCKET).download(str(resume_path))
     if isinstance(data, str):  # defensive: some SDK versions return str
         return data.encode("utf-8")
     return data

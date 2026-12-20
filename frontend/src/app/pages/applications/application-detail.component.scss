@@ -27,6 +27,21 @@ section.card { margin-bottom: 18px; }
 
 .head-actions { display: flex; gap: 8px; }
 
+.stale-pill {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
 .profile-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -53,6 +68,17 @@ section.card { margin-bottom: 18px; }
   background: var(--danger-soft);
   border-radius: 999px;
   padding: 2px 8px;
+}
+
+.links-list {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+
+  li {
+    line-height: 1.6;
+    white-space: nowrap;
+  }
 }
 
 .status-select { max-width: 200px; margin-right: 10px; }
@@ -133,8 +159,6 @@ section.card { margin-bottom: 18px; }
     }
   }
 }
-
-.provenance { margin-top: 14px; }
 
 /* Edit form */
 .edit-card h2 { margin-bottom: 4px; }

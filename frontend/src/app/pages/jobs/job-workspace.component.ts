@@ -90,24 +90,34 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.jobId = this.route.snapshot.paramMap.get('id') ?? '';
-    void this.refresh().then(() => this.updatePolling());
+    this.loading.set(true);
+    void this.refresh(true).then(() => this.updatePolling());
   }
 
   ngOnDestroy(): void {
     this.stopPolling();
   }
 
-  refresh(): Promise<void> {
+  /**
+   * Fetches job + applications and updates the signals in place.
+   *
+   * showLoading=true is for the initial load only: it shows the page-level
+   * loading state. Poll refreshes pass false, so `loading()` stays false and
+   * the template does NOT tear down/rebuild the whole page — Angular updates
+   * only the rows/data that actually changed.
+   */
+  refresh(showLoading = false): Promise<void> {
     return new Promise((resolve) => {
       let jobDone = !this.jobId;
       let appsDone = !this.jobId;
       const check = () => {
         if (jobDone && appsDone) {
-          this.loading.set(false);
+          if (showLoading) {
+            this.loading.set(false);
+          }
           resolve();
         }
       };
-      this.loading.set(true);
       this.api.getJob(this.jobId).subscribe({
         next: (job) => {
           this.job.set(job);
@@ -115,7 +125,9 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
           check();
         },
         error: (err) => {
-          this.loadError.set(extractError(err, 'Could not load job'));
+          if (showLoading) {
+            this.loadError.set(extractError(err, 'Could not load job'));
+          }
           jobDone = true;
           check();
         },
@@ -127,7 +139,7 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
           check();
         },
         error: (err) => {
-          if (!this.loadError()) {
+          if (showLoading && !this.loadError()) {
             this.loadError.set(extractError(err, 'Could not load applications'));
           }
           appsDone = true;
@@ -214,7 +226,6 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
           item.message = extractError(err, 'Upload failed');
         }
         this.uploads.update((cur) => [...cur]);
-        this.applications.update((rows) => rows); // trigger table refresh below
       }
     };
     await Promise.all([worker(), worker()]);

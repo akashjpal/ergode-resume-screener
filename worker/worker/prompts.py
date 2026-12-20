@@ -1,8 +1,9 @@
-"""Prompt constants, prompt version, and JSON response schemas.
+"""Prompt constants, prompt version, and reference JSON schemas.
 
-The JSON schemas are sent as response_format json_schema (strict) when the
-provider supports it; they also serve as the plain-JSON instructions when
-the provider rejects response_format (see llm.call_llm's fallback path).
+The ADK agents in worker/adk_workflow.py use the *_PROMPT constants as their
+instructions and the Pydantic models in worker/schemas.py as output_schema.
+The JSON schema dicts below document the expected response shapes and are
+kept for reference / as a structured-output fallback description.
 """
 
 PROMPT_VERSION = "v1"

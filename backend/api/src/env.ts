@@ -1,6 +1,23 @@
+import fs from 'fs';
+import path from 'path';
 import dotenv from 'dotenv';
 
-dotenv.config();
+// Load .env from the first of these that exists:
+//   1. <CWD>/.env              (the directory the API was started from)
+//   2. backend/api/.env        (__dirname is src/ or dist/)
+//   3. <repo root>/.env
+// Starting the API from backend/api would otherwise miss the repo-root .env.
+const dotenvCandidates = [
+  path.resolve(process.cwd(), '.env'),
+  path.resolve(__dirname, '../.env'),
+  path.resolve(__dirname, '../../../.env'),
+];
+for (const candidate of dotenvCandidates) {
+  if (fs.existsSync(candidate)) {
+    dotenv.config({ path: candidate });
+    break;
+  }
+}
 
 const REQUIRED_VARS = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY'] as const;
 
