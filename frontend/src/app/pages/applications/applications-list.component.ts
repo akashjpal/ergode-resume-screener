@@ -61,6 +61,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
   processingState = '';
   reviewStatus = '';
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
   private subscriptions = new Subscription();
 
   skillOptions = computed(() => {
@@ -87,19 +88,27 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
       },
     });
     void this.fetch();
+    // processing_state changes server-side while the user watches, so refresh
+    // silently like the job workspace does (background refresh, no spinner)
+    this.pollTimer = setInterval(() => void this.fetch(true), 2500);
   }
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
     if (this.searchTimer) clearTimeout(this.searchTimer);
+    if (this.pollTimer) clearInterval(this.pollTimer);
   }
 
   onSearchInput(): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => void this.fetch(), 300);
+    this.searchTimer = setTimeout(() => {
+      this.pageIndex.set(0);
+      void this.fetch();
+    }, 300);
   }
 
   onFilterChange(): void {
+    this.pageIndex.set(0);
     void this.fetch();
   }
 
@@ -109,6 +118,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     this.skill = '';
     this.processingState = '';
     this.reviewStatus = '';
+    this.pageIndex.set(0);
     void this.fetch();
   }
 
@@ -116,9 +126,9 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     return !!(this.q || this.jobId || this.skill || this.processingState || this.reviewStatus);
   }
 
-  fetch(): Promise<void> {
+  fetch(silent = false): Promise<void> {
     return new Promise((resolve) => {
-      this.loading.set(true);
+      if (!silent) this.loading.set(true);
       this.error.set('');
       const sub = this.api
         .listApplications({
@@ -131,7 +141,6 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
         .subscribe({
           next: (rows) => {
             this.applications.set(rows);
-            this.pageIndex.set(0);
             this.loading.set(false);
             resolve();
           },

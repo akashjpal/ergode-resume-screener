@@ -253,7 +253,7 @@ States:
 | `/login` | `LoginComponent` | email + password sign-in |
 | `/jobs` | `JobsDashboardComponent` | see per-state counts, create job, close job |
 | `/jobs/:id` | `JobWorkspaceComponent` | upload PDFs (drag-drop, pool of 2), remove awaiting, Analyze button, live progress table (2.5 s poll, paginated 5/page), Retry failed |
-| `/applications` | `ApplicationsListComponent` | search + job/skill/state/status filters across all jobs (paginated 5/page) |
+| `/applications` | `ApplicationsListComponent` | search + job/skill/state/status filters across all jobs (paginated 5/page, silent 2.5 s poll so processing states update live) |
 | `/applications/:id` | `ApplicationDetailComponent` | profile (links as bulleted list), stale pill + banner on affected sections, Matched/Missing columns with verbatim quotes, evaluation + citations, HR edit form, review status, re-run with confirm |
 
 ---
