@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+__pycache__/
+.venv/
+*.pyc
+
+# Build outputs
+dist/
+.angular/
+coverage/
+
+# Secrets
+.env
+
+# OS
+.DS_Store
+
+# Project-specific
+*.docx
