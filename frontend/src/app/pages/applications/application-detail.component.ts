@@ -224,6 +224,6 @@ export class ApplicationDetailComponent implements OnInit {
     const parts: string[] = [];
     if (section) parts.push(section);
     if (page != null) parts.push(`p.${page}`);
-    return parts.join(' Â· ');
+    return parts.join(' · ');
   }
 }

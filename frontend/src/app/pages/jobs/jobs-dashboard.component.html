@@ -12,7 +12,7 @@
   </header>
 
   @if (loading()) {
-    <p class="muted">Loading jobsâ€¦</p>
+    <p class="muted">Loading jobs…</p>
   } @else if (error()) {
     <p class="error-text">{{ error() }}</p>
   } @else if (jobs().length === 0) {
@@ -32,9 +32,9 @@
             </span>
           </div>
           <p class="muted small job-meta">
-            {{ job.department || 'â€”' }} Â· {{ job.location || 'â€”' }}
+            {{ job.department || '—' }} · {{ job.location || '—' }}
             @if (job.min_experience_years != null) {
-              Â· {{ job.min_experience_years }}+ yrs
+              · {{ job.min_experience_years }}+ yrs
             }
           </p>
           <div class="count-row">
@@ -102,7 +102,7 @@
           id="job-skill"
           [(ngModel)]="newSkillInput"
           (keydown.enter)="$event.preventDefault(); addSkill()"
-          placeholder="Python, PostgreSQLâ€¦"
+          placeholder="Python, PostgreSQL…"
         />
         @if (newSkills.length > 0) {
           <div class="chips">
@@ -118,7 +118,7 @@
       <div class="modal-actions">
         <button class="btn-secondary" (click)="showCreate.set(false)">Cancel</button>
         <button class="btn-primary" (click)="createJob()" [disabled]="creating()">
-          {{ creating() ? 'Creatingâ€¦' : 'Create job' }}
+          {{ creating() ? 'Creating…' : 'Create job' }}
         </button>
       </div>
     </div>

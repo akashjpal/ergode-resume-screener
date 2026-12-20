@@ -1,0 +1,17 @@
+# Plan Step 5.2 — local full-stack stack.
+#   docker compose up --build          # api + worker
+#   docker compose up --scale worker=2 # multiple workers
+# Requires a .env file at the repo root (see .env.example).
+services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file: .env
+    # Default CMD from the Dockerfile: node backend/api/dist/server.js
+
+  worker:
+    build: .
+    command: python -m worker.main
+    env_file: .env
+    restart: unless-stopped

@@ -57,7 +57,7 @@ app.use('/api', (_req: Request, res: Response) => {
 // --- Angular SPA static hosting ---
 const frontendDist =
   process.env.FRONTEND_DIST_PATH ||
-  path.join(__dirname, '../../../frontend/dist');
+  path.join(__dirname, '../../../frontend/dist/frontend/browser');
 const indexHtml = path.join(frontendDist, 'index.html');
 
 app.use(express.static(frontendDist));

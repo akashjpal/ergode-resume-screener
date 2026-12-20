@@ -1,0 +1,21 @@
+# VCS and tooling
+.git
+.claude
+.playwright-mcp
+.agents
+
+# Dependencies (installed inside the build stages)
+**/node_modules
+
+# Build outputs (rebuilt inside the build stages)
+**/dist
+**/out-tsc
+**/.angular
+**/__pycache__
+**/*.pyc
+.venv
+
+# Secrets and local files
+.env
+*.docx
+hello.txt
