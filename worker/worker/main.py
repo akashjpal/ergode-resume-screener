@@ -17,7 +17,7 @@ from worker import db
 from worker.extraction import ScannedPdfError
 from worker.llm import LLMError
 from worker.persist import persist_failure, persist_results
-from worker.pipeline import analyze_resume
+from worker.pipeline import analyze_resume, analysis_unchanged
 
 POLL_SECONDS = 3
 
@@ -44,6 +44,16 @@ def _process_application(application, worker_id):
         job = db.get_job(application["job_id"])
         if job is None:
             raise RuntimeError(f"Job {application.get('job_id')} not found.")
+        if analysis_unchanged(application, job):
+            # Same required skills + same resume file + same model/prompt +
+            # unedited extracted data: the stored analysis IS the answer.
+            # Keep it and finish instantly instead of re-deriving it.
+            log.info(
+                "Application %s unchanged since last analysis — keeping "
+                "existing results.", application_id,
+            )
+            persist_results(application_id, {}, queue_job_id)
+            return
         payload = analyze_resume(application, job, resume_bytes)
         persist_results(application_id, payload, queue_job_id)
         log.info("Application %s analyzed successfully.", application_id)

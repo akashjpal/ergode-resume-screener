@@ -11,8 +11,8 @@ An AI-powered resume screening and recruitment platform for HR teams.
 
 1. HR users log in and create job openings with a list of **required skills**.
 2. They upload candidate resumes (**PDF only**).
-3. They press **Analyze** — a background worker runs a 3-step LLM pipeline per resume: extract profile, match required skills with verbatim evidence, write an evidence-cited evaluation summary.
-4. HR reviews the Matched / Partial / Missing skill table, reads the summary, edits extracted data, sets a review status (new → shortlisted → interview → …), and can re-run the AI when inputs change.
+3. They press **Analyze** — a background worker runs a 3-step LLM pipeline per resume: extract profile, match required skills with verbatim evidence (exact name matches resolved in code first), write an evidence-cited evaluation summary.
+4. HR reviews the Matched / Missing skill table, reads the summary, edits extracted data, sets a review status (new → shortlisted → interview → …), and can re-run the AI when inputs change (unchanged re-runs are skipped instantly by the worker's hash guard).
 
 Everything is one repo, one Postgres (Supabase), one Docker image (API + worker), and one frontend bundle served by the API.
 
@@ -189,11 +189,11 @@ There is **no direct connection between the API and the worker**. The database i
 `JobWorkspaceComponent` "Analyze N resumes" → `POST /api/jobs/:jobId/analyze` → RPC `enqueue_ready_applications(job_id)` — one atomic statement moves all `awaiting_analysis` rows of that job to `queued` and inserts one `processing_jobs` row each; returns count (idempotent: second click → 0). Partial unique index `processing_jobs_active_unique` makes double-enqueue impossible.
 
 **Worker processing**
-`main.py` calls RPC `claim_processing_job(worker_id)` — `FOR UPDATE SKIP LOCKED` picks the oldest due `queued` job, marks it `processing`, increments `attempts`, returns the `applications` row. Worker downloads the PDF from Storage, runs `analyze_resume()` (`pipeline.py`) which extracts text and executes the **Google ADK graph `Workflow`** (`adk_workflow.py`, `Workflow(name="resume_analysis")`, model = ADK `LiteLlm("openrouter/<LLM_MODEL>")`):
+`main.py` calls RPC `claim_processing_job(worker_id)` — `FOR UPDATE SKIP LOCKED` picks the oldest due `queued` job, marks it and its application `processing`, increments `attempts`, returns the `applications` row. **Skip-guard first:** `pipeline.analysis_unchanged()` recomputes `matches_inputs_hash` (job skills + resume sha256 + model + prompt version) and `evaluation_inputs_hash` (+ persisted skills/experience, so HR edits force a re-run); when both equal the stored ones the analysis is kept as-is — `persist_results(app_id, {}, …)` marks processed and the queue row `done` in ~1s with zero LLM calls. Otherwise the worker downloads the PDF from Storage and runs `analyze_resume()` (`pipeline.py`) which extracts text and executes the **Google ADK graph `Workflow`** (`adk_workflow.py`, `Workflow(name="resume_analysis")`, model = ADK `LiteLlm("openrouter/<LLM_MODEL>")`):
 `START → extraction_agent → matching_prep_node → matching_agent → ground_matches_node → evaluation_prep_node → evaluation_agent → ground_evaluation_node → finalize_node`.
-1. `extraction_agent` (LLM, `output_schema=ExtractionResponse`) → profile + skills with verbatim quotes + experience
-2. `matching_agent` (LLM, `output_schema=MatchingResponse`) → one verdict per required skill: `matched` / `partial` / `missing` + quote; `ground_matches_node` runs `evidence.ground_matches` — unverifiable quotes are downgraded to `missing`
-3. `evaluation_agent` (LLM, `output_schema=EvaluationResponse`) → grounded summary + citations; `ground_evaluation_node` runs `evidence.ground_evaluation`, dropping unverifiable citations; summary explicitly compares `total_experience_years` to `min_experience_years`; forbidden from recommending hire/reject
+1. `extraction_agent` (LLM, `output_schema=ExtractionResponse`) → profile + skills with verbatim quotes + experience; `matching_prep_node` sets each skill's `normalized_name` **in code** (`hashing.normalize_skill` — never from the AI), then computes exact code matches (`compute_code_matches`: identical `normalized_name` + verified quote) and sends only the remaining skill pairs to the AI
+2. `matching_agent` (LLM, `output_schema=MatchingResponse`) → one verdict per remaining required skill: `matched` / `missing` + quote; `ground_matches_node` runs `evidence.ground_matches` — unverifiable quotes are downgraded to `missing` — then merges code + AI results in required-skill order (`merge_match_items`)
+3. `evaluation_agent` (LLM, `output_schema=EvaluationResponse`) → grounded summary + citations; its prompt receives only **stable** fields (items/model/prompt_version — never `generated_at`, for run-to-run consistency); `ground_evaluation_node` runs `evidence.ground_evaluation`, dropping unverifiable citations; summary explicitly compares `total_experience_years` to `min_experience_years`; forbidden from recommending hire/reject
 → `finalize_node` computes `matches_inputs_hash` and `evaluation_inputs_hash` and returns the payload → `persist_results()` does one atomic `UPDATE applications` with all docs/profile/hashes + `processing_state='processed'`, then marks the queue row `done`. Failures → `persist_failure()`: retry with backoff while `attempts < max_attempts`, else `failed` with a readable `processing_error`. ADK workflow/LLM/validation errors are mapped to `LLMError`. Each LLM agent node has `RetryConfig` (3 attempts, 2 s then 8 s).
 
 **Freshness (staleness)**
@@ -234,7 +234,7 @@ States:
 | `POST /api/auth/logout` | public | delete session, clear cookie |
 | `GET /api/auth/me` | cookie | current HR user or 401 |
 | `GET /api/jobs` | ✓ | list + per-state `resume_counts` |
-| `POST /api/jobs` | ✓ | create (zod: title required; skills trimmed/deduped case-insensitively/cap 30) |
+| `POST /api/jobs` | ✓ | create (zod: every field required — title/department/location/description non-empty, integer experience ≥ 0, ≥ 1 skill; skills trimmed/deduped case-insensitively/cap 30) |
 | `GET/PATCH/DELETE /api/jobs/:id` | ✓ | detail+counts / update / soft-close (`is_open=false`) |
 | `POST /api/jobs/:jobId/resumes` | ✓ | upload one PDF (multipart field `file`, ≤10 MB) |
 | `POST /api/jobs/:jobId/analyze` | ✓ | RPC batch enqueue → `{enqueued:n}` |
@@ -254,7 +254,7 @@ States:
 | `/jobs` | `JobsDashboardComponent` | see per-state counts, create job, close job |
 | `/jobs/:id` | `JobWorkspaceComponent` | upload PDFs (drag-drop, pool of 2), remove awaiting, Analyze button, live progress table (2.5 s poll), Retry failed |
 | `/applications` | `ApplicationsListComponent` | search + job/skill/state/status filters across all jobs |
-| `/applications/:id` | `ApplicationDetailComponent` | profile (links as bulleted list), stale pill + banner on affected sections, Matched/Partial/Missing columns with verbatim quotes, evaluation + citations, HR edit form, review status, re-run with confirm |
+| `/applications/:id` | `ApplicationDetailComponent` | profile (links as bulleted list), stale pill + banner on affected sections, Matched/Missing columns with verbatim quotes, evaluation + citations, HR edit form, review status, re-run with confirm |
 
 ---
 
@@ -367,4 +367,8 @@ docker run --rm \
 | `worker` | `python -m py_compile worker/*.py` | syntax check |
 | `worker` | `python -m worker.main` | start the claim loop (`PYTHONUTF8=1` recommended on Windows) |
 | repo root | `worker/.venv/Scripts/python.exe scripts/backfill_hashes.py` | migrate v1→v2 staleness hashes (idempotent; no LLM calls) |
+| repo root | `worker/.venv/Scripts/python.exe scripts/test_logic.py` | offline pipeline-logic tests, ~1 s, no LLM/network |
+| repo root | `worker/.venv/Scripts/python.exe scripts/test_pipeline.py --check <id-prefix>` | fast free pipeline sanity check against a real application row (read-only) |
+| repo root | `worker/.venv/Scripts/python.exe scripts/test_pipeline.py --run <id-prefix>` | full live pipeline run, read-only (nothing persisted; costs LLM tokens) |
+| repo root | `worker/.venv/Scripts/python.exe scripts/test_pipeline.py --pdf f.pdf --skills "Python, Go"` | full live pipeline on a local PDF, no DB row needed |
 | any | `git log --oneline` | commits: P1–P4 (`f8e4a6c`), P5 (`0803099`) |

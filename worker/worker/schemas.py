@@ -19,8 +19,10 @@ class LinkItem(BaseModel):
 
 
 class SkillExtraction(BaseModel):
+    # normalized_name is NOT taken from the AI: it is computed in code with
+    # worker.hashing.normalize_skill after validation (deterministic, and the
+    # same rule the job side and the hash contract use).
     skill_name: str
-    normalized_name: str
     evidence_quote: Optional[str] = None
     evidence_section: Optional[str] = None
     evidence_page: Optional[int] = None
@@ -49,7 +51,7 @@ class ExtractionResponse(BaseModel):
 class MatchItem(BaseModel):
     skill_name: str
     normalized_name: str
-    status: Literal["matched", "partial", "missing"]
+    status: Literal["matched", "missing"]
     candidate_skill_name: Optional[str] = None
     evidence_quote: Optional[str] = None
     evidence_section: Optional[str] = None

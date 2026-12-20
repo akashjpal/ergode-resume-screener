@@ -30,6 +30,38 @@ _canonical_json = canonical_json
 log = logging.getLogger(__name__)
 
 
+def analysis_unchanged(application, job):
+    """True when re-running the analysis could not change anything.
+
+    Compares the freshly computed staleness hashes against the ones stored
+    on the application: matches_inputs_hash covers (required skills, resume
+    file content, model, prompt version) and evaluation_inputs_hash adds the
+    persisted extracted skills/experience (so HR edits force a re-run). When
+    both are equal, the stored analysis is already the correct answer for
+    these inputs — skip the LLM entirely and keep the existing result.
+    """
+    stored_matches = application.get("matches_inputs_hash")
+    stored_eval = application.get("evaluation_inputs_hash")
+    if not stored_matches or not stored_eval:
+        return False  # never analyzed (or pre-contract row) — always analyze
+
+    matches_hash = compute_matches_inputs_hash(
+        list(job.get("skills") or []),
+        application.get("resume_sha256") or "",
+        env.LLM_MODEL,
+        PROMPT_VERSION,
+    )
+    if matches_hash != stored_matches:
+        return False
+
+    evaluation_hash = compute_evaluation_inputs_hash(
+        matches_hash,
+        application.get("skills"),
+        application.get("experience"),
+    )
+    return evaluation_hash == stored_eval
+
+
 def analyze_resume(application, job, pdf_bytes):
     """Run the full 3-step analysis for one application via ADK.
 

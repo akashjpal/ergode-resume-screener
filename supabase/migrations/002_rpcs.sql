@@ -77,6 +77,12 @@ BEGIN
          updated_at = now()
    WHERE id = v_job.id;
 
+  -- Keep the application's denormalized status in sync with the queue.
+  UPDATE applications
+     SET processing_state = 'processing',
+         updated_at       = now()
+   WHERE id = v_job.application_id;
+
   RETURN QUERY
     SELECT a.*
       FROM applications a

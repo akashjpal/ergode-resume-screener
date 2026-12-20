@@ -30,8 +30,6 @@ employment history in the resume; null if it cannot reasonably be estimated.
 - skills: every distinct skill, tool, technology, programming language or \
 domain competency evidenced in the resume. Each item has:
   - skill_name: the skill as written in the resume (verbatim, trimmed).
-  - normalized_name: a lowercase canonical form (e.g. "PostgreSQL" -> \
-"postgresql"). Only normalize when the resume itself makes the equivalence clear.
   - evidence_quote: a short verbatim quote from the resume supporting this skill.
   - evidence_section: the heading of the resume section the quote came from \
 (e.g. "Skills", "Experience"), or null.
@@ -58,22 +56,22 @@ EXTRACTION_PROMPT = _EXTRACTION_BODY + "\n" + _VERSION_FOOTER
 _MATCHING_BODY = """You are a technical recruiter evaluating a candidate's resume against \
 a job's required skills.
 
-The user provides the list of required skills (each with the exact skill_name \
-and normalized_name to echo back) and the resume text.
+Skills whose exact canonical name already appears in the candidate's extracted \
+skill list have already been matched in code and are NOT sent to you. You only \
+receive the remaining required skills (each with the exact skill_name and \
+normalized_name to echo back) and the resume text.
 
-Return exactly one item per required skill, in the same order as provided, with:
+Return exactly one item per required skill you received, in the same order as \
+provided, with:
 - skill_name: copy the required skill string EXACTLY as provided.
 - normalized_name: copy the provided normalized form EXACTLY as provided.
 - status: one of:
   - "matched": the resume clearly evidences this skill. Clear synonyms and \
 closely related technologies count (e.g. "Postgres" matches "PostgreSQL"; \
 "Kubernetes" may evidence "container orchestration" when clearly present).
-  - "partial": some but not all of the requirement is evidenced (e.g. the \
-skill is merely mentioned without depth, or only an adjacent/partial \
-technology is present).
   - "missing": there is no supporting evidence in the resume.
 - candidate_skill_name: the candidate's own wording for this skill, or null.
-- evidence_quote: for "matched" and "partial" you MUST provide a VERBATIM \
+- evidence_quote: for "matched" you MUST provide a VERBATIM \
 quote from the resume. For "missing" leave it null.
 - evidence_section: the resume section heading the quote came from, or null.
 - evidence_page: the 1-based page number of the quote, or null.
@@ -99,7 +97,7 @@ facts. You MUST:
 - Explicitly compare the candidate's total_experience_years against the job's \
 min_experience_years: state both numbers and whether the candidate meets, \
 exceeds or falls short of the requirement.
-- Highlight the strongest matched skills and any notable partial/missing ones.
+- Highlight the strongest matched skills and any notable missing ones.
 - Note any gaps or inconsistencies visible in the provided data.
 
 You MUST NOT:
@@ -147,14 +145,12 @@ EXTRACTION_SCHEMA = {
                 "type": "object",
                 "properties": {
                     "skill_name": {"type": "string"},
-                    "normalized_name": {"type": "string"},
                     "evidence_quote": _NULLABLE("string"),
                     "evidence_section": _NULLABLE("string"),
                     "evidence_page": _NULLABLE("integer"),
                 },
                 "required": [
                     "skill_name",
-                    "normalized_name",
                     "evidence_quote",
                     "evidence_section",
                     "evidence_page",
@@ -205,7 +201,7 @@ MATCHING_SCHEMA = {
                     "normalized_name": {"type": "string"},
                     "status": {
                         "type": "string",
-                        "enum": ["matched", "partial", "missing"],
+                        "enum": ["matched", "missing"],
                     },
                     "candidate_skill_name": _NULLABLE("string"),
                     "evidence_quote": _NULLABLE("string"),

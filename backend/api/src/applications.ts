@@ -227,7 +227,12 @@ const profileEditSchema = z
     location: z.string(),
     current_title: z.string(),
     total_experience_years: z.number().min(0).max(99),
-    links: z.record(z.string(), z.unknown()),
+    links: z.array(
+      z.object({
+        label: z.string().max(120).nullable(),
+        url: z.string().max(2000).nullable(),
+      }),
+    ),
     skills: z.array(z.string()),
   })
   .partial();

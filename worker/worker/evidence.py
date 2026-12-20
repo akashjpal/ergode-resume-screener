@@ -79,14 +79,14 @@ def verify_quote(quote, full_text, pages):
 def ground_matches(items, pages, full_text):
     """Ground match items in the resume text.
 
-    Any 'matched'/'partial' item whose quote is missing or unverifiable is
-    downgraded to 'missing' with its evidence cleared, so only verifiable
-    evidence ever reaches HR. Returns a new list; inputs are not mutated.
+    Any 'matched' item whose quote is missing or unverifiable is downgraded
+    to 'missing' with its evidence cleared, so only verifiable evidence ever
+    reaches HR. Returns a new list; inputs are not mutated.
     """
     grounded = []
     for item in items or []:
         item = dict(item)
-        if item.get("status") in ("matched", "partial"):
+        if item.get("status") == "matched":
             result = verify_quote(item.get("evidence_quote"), full_text, pages)
             if result["verified"]:
                 if item.get("evidence_page") is None and result["page"] is not None:

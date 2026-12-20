@@ -135,7 +135,6 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Candidate</th>
               <th>File</th>
               <th>State</th>
               <th>Error</th>
@@ -145,7 +144,6 @@
           <tbody>
             @for (app of active(); track app.id) {
               <tr>
-                <td>{{ app.full_name || '—' }}</td>
                 <td>{{ app.resume_filename }}</td>
                 <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
                 <td></td>
@@ -154,7 +152,6 @@
             }
             @for (app of failed(); track app.id) {
               <tr>
-                <td>{{ app.full_name || '—' }}</td>
                 <td>{{ app.resume_filename }}</td>
                 <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
                 <td class="err-cell">{{ app.processing_error }}</td>
@@ -165,7 +162,6 @@
             }
             @for (app of processed(); track app.id) {
               <tr class="clickable" (click)="openDetail(app)">
-                <td>{{ app.full_name || '—' }}</td>
                 <td>{{ app.resume_filename }}</td>
                 <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
                 <td></td>

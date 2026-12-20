@@ -45,20 +45,51 @@ export function cleanSkills(
   return { skills };
 }
 
-const jobBaseSchema = z.object({
-  title: z.string().trim().min(1, 'Title is required'),
-  department: z.string().trim(),
-  location: z.string().trim(),
-  description: z.string(),
-  min_experience_years: z.number().int().positive(),
-  skills: z.array(z.string()),
+/**
+ * Create requires every field: all profile fields non-empty, a whole-number
+ * minimum experience >= 0, and at least one required skill.
+ */
+const createJobSchema = z.object({
+  title: z
+    .string({ required_error: 'Title is required' })
+    .trim()
+    .min(1, 'Title is required'),
+  department: z
+    .string({ required_error: 'Department is required' })
+    .trim()
+    .min(1, 'Department is required'),
+  location: z
+    .string({ required_error: 'Location is required' })
+    .trim()
+    .min(1, 'Location is required'),
+  description: z
+    .string({ required_error: 'Description is required' })
+    .trim()
+    .min(1, 'Description is required'),
+  min_experience_years: z
+    .number({
+      required_error: 'Minimum experience is required',
+      invalid_type_error: 'Minimum experience must be a number',
+    })
+    .int('Minimum experience must be a whole number')
+    .min(0, 'Minimum experience must be 0 or more'),
+  skills: z
+    .array(z.string(), {
+      required_error: 'At least one required skill is required',
+    })
+    .min(1, 'At least one required skill is required'),
 });
 
-const createJobSchema = jobBaseSchema.extend({
-  skills: jobBaseSchema.shape.skills.default([]),
-});
-
-const updateJobSchema = jobBaseSchema.partial();
+const updateJobSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Title is required'),
+    department: z.string().trim(),
+    location: z.string().trim(),
+    description: z.string(),
+    min_experience_years: z.number().int().min(0),
+    skills: z.array(z.string()),
+  })
+  .partial();
 
 /** Empty update payloads rejected explicitly for clarity. */
 function hasUpdateFields(data: Record<string, unknown>): boolean {
@@ -162,13 +193,22 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsed = createJobSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid job: title is required and fields must be well-formed' });
+      const details = parsed.error.issues
+        .map((issue) => issue.message)
+        .join('; ');
+      res.status(400).json({ error: `Invalid job: ${details}` });
       return;
     }
 
     const cleaned = cleanSkills(parsed.data.skills);
     if (cleaned.error) {
       res.status(400).json({ error: cleaned.error });
+      return;
+    }
+    if (cleaned.skills.length === 0) {
+      res.status(400).json({
+        error: 'Invalid job: At least one required skill is required',
+      });
       return;
     }
 

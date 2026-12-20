@@ -55,6 +55,7 @@ export class ApplicationDetailComponent implements OnInit {
   editYears: number | null = null;
   editSkills: string[] = [];
   editSkillInput = '';
+  editLinks: { label: string; url: string }[] = [];
 
   // Re-run
   rerunning = signal(false);
@@ -64,9 +65,6 @@ export class ApplicationDetailComponent implements OnInit {
 
   matchedItems = computed(
     () => this.matches()?.items.filter((i) => i.status === 'matched') ?? [],
-  );
-  partialItems = computed(
-    () => this.matches()?.items.filter((i) => i.status === 'partial') ?? [],
   );
   missingItems = computed(
     () => this.matches()?.items.filter((i) => i.status === 'missing') ?? [],
@@ -146,6 +144,10 @@ export class ApplicationDetailComponent implements OnInit {
     this.editYears = app.total_experience_years ?? null;
     this.editSkills = (app.skills ?? []).map((s) => s.skill_name);
     this.editSkillInput = '';
+    this.editLinks = (app.links ?? []).map((l) => ({
+      label: l.label ?? '',
+      url: l.url ?? '',
+    }));
     this.editError.set('');
     this.showEdit.set(true);
   }
@@ -161,6 +163,14 @@ export class ApplicationDetailComponent implements OnInit {
 
   removeEditSkill(skill: string): void {
     this.editSkills = this.editSkills.filter((s) => s !== skill);
+  }
+
+  addEditLink(): void {
+    this.editLinks.push({ label: '', url: '' });
+  }
+
+  removeEditLink(index: number): void {
+    this.editLinks.splice(index, 1);
   }
 
   saveEdit(): void {
@@ -180,6 +190,15 @@ export class ApplicationDetailComponent implements OnInit {
     }
     if (this.editYears !== (app?.total_experience_years ?? null)) {
       body['total_experience_years'] = this.editYears;
+    }
+    const cleanedLinks = this.editLinks
+      .map((l) => ({ label: l.label.trim() || null, url: l.url.trim() || null }))
+      .filter((l) => l.label !== null || l.url !== null);
+    if (
+      JSON.stringify(cleanedLinks) !==
+      JSON.stringify((app?.links ?? []).map((l) => ({ label: l.label ?? null, url: l.url ?? null })))
+    ) {
+      body['links'] = cleanedLinks;
     }
     this.api.updateApplication(this.appId, body).subscribe({
       next: (updated) => {
