@@ -32,7 +32,7 @@ Everything is one repo, one Postgres (Supabase), one Docker image (API + worker)
 | zone.js | `~0.15.0` | 0.15.x |
 
 - Angular 20, **standalone components** (no NgModules), strict mode, SCSS.
-- Angular Material is used **only for pagination**: the shared `app-paginator` component (`frontend/src/app/shared/paginator.component.ts`) wraps `<mat-paginator>` (azure-blue prebuilt theme) and is used by the job workspace Progress table and the Candidates list — client-side, 5 rows per page.
+- Angular Material is used **only for pagination**: the shared `app-paginator` component (`frontend/src/app/shared/paginator.component.ts`) wraps `<mat-paginator>` (azure-blue prebuilt theme) and is used by the job workspace Progress table and the Candidates list — client-side, 10 rows per page.
 - No SSR. Lazy-loaded route components.
 
 ### Backend API (`backend/api/`)
@@ -252,8 +252,8 @@ States:
 |---|---|---|
 | `/login` | `LoginComponent` | email + password sign-in |
 | `/jobs` | `JobsDashboardComponent` | see per-state counts, create job, close job |
-| `/jobs/:id` | `JobWorkspaceComponent` | upload PDFs (drag-drop, pool of 2), remove awaiting, Analyze button, live progress table (2.5 s poll, paginated 5/page), Retry failed |
-| `/applications` | `ApplicationsListComponent` | search + job/skill/state/status filters across all jobs (paginated 5/page, silent 2.5 s poll so processing states update live) |
+| `/jobs/:id` | `JobWorkspaceComponent` | upload PDFs (drag-drop, pool of 2), remove awaiting, Analyze button, live progress table (2.5 s poll, paginated 10/page), Retry failed |
+| `/applications` | `ApplicationsListComponent` | search + job/skill/state/status filters across all jobs (paginated 10/page, silent 2.5 s poll so processing states update live) |
 | `/applications/:id` | `ApplicationDetailComponent` | profile (links as bulleted list), stale pill + banner on affected sections, Matched/Missing columns with verbatim quotes, evaluation + citations, HR edit form, review status, re-run with confirm |
 
 ---

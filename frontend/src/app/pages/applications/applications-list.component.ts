@@ -41,7 +41,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     hired: 'Hired',
   };
 
-  readonly PAGE_SIZE = 5;
+  readonly PAGE_SIZE = 10;
 
   jobs = signal<JobWithCounts[]>([]);
   applications = signal<ApplicationRow[]>([]);

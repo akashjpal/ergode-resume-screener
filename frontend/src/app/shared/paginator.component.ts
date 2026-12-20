@@ -19,7 +19,7 @@ import { MatPaginatorModule } from '@angular/material/paginator';
 export class AppPaginatorComponent {
   length = input.required<number>();
   pageIndex = input.required<number>();
-  pageSize = input<number>(5);
+  pageSize = input<number>(10);
 
   pageChange = output<number>();
 }

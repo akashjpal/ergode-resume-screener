@@ -89,7 +89,7 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
 
   // ---- Pagination (Progress table) ----
 
-  readonly PAGE_SIZE = 5;
+  readonly PAGE_SIZE = 10;
   pageIndex = signal(0);
 
   combined = computed(() => [
