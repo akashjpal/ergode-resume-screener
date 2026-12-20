@@ -10,7 +10,7 @@
 # ============================================================
 
 # ---- Stage 1: frontend build --------------------------------
-FROM node:20-slim AS frontend-build
+FROM node:22-slim AS frontend-build
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -19,7 +19,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- Stage 2: API build -------------------------------------
-FROM node:20-slim AS api-build
+FROM node:22-slim AS api-build
 WORKDIR /build/backend/api
 COPY backend/api/package.json backend/api/package-lock.json ./
 RUN npm ci
@@ -28,7 +28,7 @@ COPY backend/api/ ./
 RUN npx tsc
 
 # ---- Stage 3: runtime ---------------------------------------
-FROM node:20-slim AS runtime
+FROM node:22-slim AS runtime
 ENV NODE_ENV=production
 ENV PYTHONUTF8=1
 
