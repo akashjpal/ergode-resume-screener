@@ -45,6 +45,11 @@ section.card h2 { margin-bottom: 8px; }
 .file-label {
   display: inline-block;
   margin-top: 6px;
+  /* the <label> never matches the `button {}` element selector in styles.scss,
+     so it needs the button chrome (padding/rounding/cursor) spelled out here */
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
 .upload-list {
