@@ -11,10 +11,11 @@ import {
 } from '../../models';
 import { ApiService, extractError } from '../../services/api.service';
 import { StatusBadgeComponent } from '../../shared/status-badge.component';
+import { AppPaginatorComponent } from '../../shared/paginator.component';
 
 @Component({
   selector: 'app-applications-list',
-  imports: [RouterLink, FormsModule, StatusBadgeComponent],
+  imports: [RouterLink, FormsModule, StatusBadgeComponent, AppPaginatorComponent],
   templateUrl: './applications-list.component.html',
   styleUrl: './applications-list.component.scss',
 })
@@ -40,10 +41,18 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     hired: 'Hired',
   };
 
+  readonly PAGE_SIZE = 5;
+
   jobs = signal<JobWithCounts[]>([]);
   applications = signal<ApplicationRow[]>([]);
   loading = signal(true);
   error = signal('');
+  pageIndex = signal(0);
+
+  paged = computed(() => {
+    const start = this.pageIndex() * this.PAGE_SIZE;
+    return this.applications().slice(start, start + this.PAGE_SIZE);
+  });
 
   // Filters
   q = '';
@@ -122,6 +131,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
         .subscribe({
           next: (rows) => {
             this.applications.set(rows);
+            this.pageIndex.set(0);
             this.loading.set(false);
             resolve();
           },
@@ -133,6 +143,10 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
         });
       this.subscriptions.add(sub);
     });
+  }
+
+  onPage(p: number): void {
+    this.pageIndex.set(p);
   }
 
   open(app: ApplicationRow): void {

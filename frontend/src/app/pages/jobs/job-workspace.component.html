@@ -142,34 +142,39 @@
             </tr>
           </thead>
           <tbody>
-            @for (app of active(); track app.id) {
-              <tr>
-                <td>{{ app.resume_filename }}</td>
-                <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
-                <td></td>
-                <td></td>
-              </tr>
-            }
-            @for (app of failed(); track app.id) {
-              <tr>
-                <td>{{ app.resume_filename }}</td>
-                <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
-                <td class="err-cell">{{ app.processing_error }}</td>
-                <td class="right">
-                  <button class="btn-secondary btn-sm" (click)="retry(app)">Retry</button>
-                </td>
-              </tr>
-            }
-            @for (app of processed(); track app.id) {
-              <tr class="clickable" (click)="openDetail(app)">
-                <td>{{ app.resume_filename }}</td>
-                <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
-                <td></td>
-                <td class="right muted">Open →</td>
-              </tr>
+            @for (app of pagedRows(); track app.id) {
+              @if (app.processing_state === 'failed') {
+                <tr>
+                  <td>{{ app.resume_filename }}</td>
+                  <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
+                  <td class="err-cell">{{ app.processing_error }}</td>
+                  <td class="right">
+                    <button class="btn-secondary btn-sm" (click)="retry(app); $event.stopPropagation()">Retry</button>
+                  </td>
+                </tr>
+              } @else if (app.processing_state === 'processed') {
+                <tr class="clickable" (click)="openDetail(app)">
+                  <td>{{ app.resume_filename }}</td>
+                  <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
+                  <td></td>
+                  <td class="right muted">Open →</td>
+                </tr>
+              } @else {
+                <tr>
+                  <td>{{ app.resume_filename }}</td>
+                  <td><app-status-badge [status]="app.processing_state" kind="processing" /></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              }
             }
           </tbody>
         </table>
+        <app-paginator
+          [length]="combined().length"
+          [pageIndex]="pageIndex()"
+          (pageChange)="onPage($event)"
+        />
       }
     </section>
   }

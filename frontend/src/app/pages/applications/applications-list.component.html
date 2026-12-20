@@ -74,7 +74,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (app of applications(); track app.id) {
+        @for (app of paged(); track app.id) {
           <tr class="clickable" (click)="open(app)">
             <td><strong>{{ displayName(app) }}</strong></td>
             <td>{{ app.email || '—' }}</td>
@@ -86,5 +86,10 @@
         }
       </tbody>
     </table>
+    <app-paginator
+      [length]="applications().length"
+      [pageIndex]="pageIndex()"
+      (pageChange)="onPage($event)"
+    />
   }
 </div>
