@@ -80,24 +80,24 @@
       </div>
       <div class="two-col">
         <div class="field">
-          <label for="job-dept">Department</label>
+          <label for="job-dept">Department *</label>
           <input id="job-dept" [(ngModel)]="newDepartment" />
         </div>
         <div class="field">
-          <label for="job-loc">Location</label>
+          <label for="job-loc">Location *</label>
           <input id="job-loc" [(ngModel)]="newLocation" />
         </div>
       </div>
       <div class="field">
-        <label for="job-desc">Description</label>
+        <label for="job-desc">Description *</label>
         <textarea id="job-desc" rows="3" [(ngModel)]="newDescription"></textarea>
       </div>
       <div class="field narrow">
-        <label for="job-years">Minimum experience (years)</label>
+        <label for="job-years">Minimum experience (years) *</label>
         <input id="job-years" type="number" min="0" [(ngModel)]="newMinYears" />
       </div>
       <div class="field">
-        <label for="job-skill">Required skills (Enter to add, max 30)</label>
+        <label for="job-skill">Required skills * (Enter to add)</label>
         <input
           id="job-skill"
           [(ngModel)]="newSkillInput"

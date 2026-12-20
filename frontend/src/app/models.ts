@@ -92,7 +92,7 @@ export interface ExperienceRole {
 export interface MatchItem {
   skill_name: string;
   normalized_name: string;
-  status: 'matched' | 'partial' | 'missing';
+  status: 'matched' | 'missing';
   candidate_skill_name: string | null;
   evidence_quote: string | null;
   evidence_section: string | null;

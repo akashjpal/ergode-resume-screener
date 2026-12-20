@@ -95,11 +95,32 @@ export class JobsDashboardComponent implements OnInit {
 
   createJob(): void {
     const title = this.newTitle.trim();
-    if (!title) {
-      this.createError.set('Title is required');
+    const department = this.newDepartment.trim();
+    const location = this.newLocation.trim();
+    const description = this.newDescription.trim();
+    const skills = this.newSkills.map((s) => s.trim()).filter((s) => s.length > 0);
+
+    const missing: string[] = [];
+    if (!title) missing.push('title');
+    if (!department) missing.push('department');
+    if (!location) missing.push('location');
+    if (!description) missing.push('description');
+    if (this.newMinYears == null || Number.isNaN(this.newMinYears)) {
+      missing.push('minimum experience');
+    }
+    if (skills.length === 0) missing.push('at least one required skill');
+    if (missing.length > 0) {
+      this.createError.set(`Please fill in: ${missing.join(', ')}.`);
       return;
     }
-    if (this.newSkills.length > 30) {
+    const minYears = Number(this.newMinYears);
+    if (!Number.isInteger(minYears) || minYears < 0) {
+      this.createError.set(
+        'Minimum experience must be a whole number of 0 or more',
+      );
+      return;
+    }
+    if (skills.length > 30) {
       this.createError.set('A job can have at most 30 required skills');
       return;
     }
@@ -107,14 +128,12 @@ export class JobsDashboardComponent implements OnInit {
     this.createError.set('');
     const payload: JobPayload = {
       title,
-      skills: this.newSkills.map((s) => s.trim()).filter((s) => s.length > 0),
+      department,
+      location,
+      description,
+      min_experience_years: minYears,
+      skills,
     };
-    if (this.newDepartment.trim()) payload.department = this.newDepartment.trim();
-    if (this.newLocation.trim()) payload.location = this.newLocation.trim();
-    if (this.newDescription.trim()) payload.description = this.newDescription.trim();
-    if (this.newMinYears != null && !Number.isNaN(this.newMinYears)) {
-      payload.min_experience_years = this.newMinYears;
-    }
     this.api.createJob(payload).subscribe({
       next: (job) => {
         this.creating.set(false);

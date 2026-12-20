@@ -106,23 +106,6 @@
               <p class="muted small">None</p>
             }
           </div>
-          <div class="match-col partial">
-            <h3>Partial <span class="count">{{ partialItems().length }}</span></h3>
-            @for (item of partialItems(); track item.skill_name) {
-              <div class="match-item">
-                <div class="skill-line">{{ item.skill_name }}</div>
-                @if (item.evidence_quote) {
-                  <blockquote>“{{ item.evidence_quote }}”</blockquote>
-                  <span class="muted small">{{ citation(item.evidence_page, item.evidence_section) }}</span>
-                }
-                @if (item.explanation) {
-                  <p class="muted small">{{ item.explanation }}</p>
-                }
-              </div>
-            } @empty {
-              <p class="muted small">None</p>
-            }
-          </div>
           <div class="match-col missing">
             <h3>Missing <span class="count">{{ missingItems().length }}</span></h3>
             @for (item of missingItems(); track item.skill_name) {
@@ -218,6 +201,38 @@
             (keydown.enter)="$event.preventDefault(); addEditSkill()"
             placeholder="Add a skill and press Enter"
           />
+        </div>
+        <div class="field">
+          <label>
+            Links — portfolio, LinkedIn, GitHub
+            @if (hrEdited().has('links')) {<span class="hr-flag">edited by HR</span>}
+          </label>
+          @for (link of editLinks; track $index) {
+            <div class="link-row">
+              <input
+                class="link-label"
+                [(ngModel)]="editLinks[$index].label"
+                [ngModelOptions]="{ standalone: true }"
+                placeholder="Label (e.g. LinkedIn)"
+              />
+              <input
+                class="link-url"
+                [(ngModel)]="editLinks[$index].url"
+                [ngModelOptions]="{ standalone: true }"
+                placeholder="https://…"
+              />
+              <button
+                type="button"
+                class="btn-danger-ghost btn-sm"
+                (click)="removeEditLink($index)"
+              >
+                Remove
+              </button>
+            </div>
+          }
+          <button type="button" class="btn-secondary btn-sm" (click)="addEditLink()">
+            + Add link
+          </button>
         </div>
         @if (editError()) {
           <p class="error-text">{{ editError() }}</p>

@@ -105,7 +105,6 @@ section.card { margin-bottom: 18px; }
   }
 
   &.matched h3 { color: var(--success); }
-  &.partial h3 { color: var(--warning); }
   &.missing h3 { color: var(--danger); }
 
   .count {
@@ -172,6 +171,16 @@ section.card { margin-bottom: 18px; }
 .field input, .field textarea { width: 100%; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .skill-add { max-width: 320px; }
+
+.link-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+
+  .link-label { max-width: 200px; }
+  .link-url { flex: 1; min-width: 0; }
+}
 
 .hr-flag {
   margin-left: 6px;

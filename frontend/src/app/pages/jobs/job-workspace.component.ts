@@ -15,6 +15,7 @@ import {
 } from '../../models';
 import { ApiService, extractError } from '../../services/api.service';
 import { StatusBadgeComponent } from '../../shared/status-badge.component';
+import { AppPaginatorComponent } from '../../shared/paginator.component';
 
 const MAX_FILES_PER_PICK = 20;
 const MAX_CONCURRENT_UPLOADS = 2;
@@ -29,7 +30,7 @@ interface UploadItem {
 
 @Component({
   selector: 'app-job-workspace',
-  imports: [RouterLink, StatusBadgeComponent],
+  imports: [RouterLink, StatusBadgeComponent, AppPaginatorComponent],
   templateUrl: './job-workspace.component.html',
   styleUrl: './job-workspace.component.scss',
 })
@@ -85,6 +86,30 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
   failed = computed(() =>
     this.applications().filter((a) => a.processing_state === 'failed'),
   );
+
+  // ---- Pagination (Progress table) ----
+
+  readonly PAGE_SIZE = 5;
+  pageIndex = signal(0);
+
+  combined = computed(() => [
+    ...this.active(),
+    ...this.failed(),
+    ...this.processed(),
+  ]);
+
+  pagedRows = computed(() => {
+    const len = this.combined().length;
+    const start = Math.min(
+      this.pageIndex() * this.PAGE_SIZE,
+      Math.max(0, len - this.PAGE_SIZE),
+    );
+    return this.combined().slice(start, start + this.PAGE_SIZE);
+  });
+
+  onPage(page: number): void {
+    this.pageIndex.set(page);
+  }
 
   analyzeCount = computed(() => this.awaiting().length);
 

@@ -150,3 +150,32 @@ table.data-table {
   tbody tr.clickable { cursor: pointer; }
   tbody tr.clickable:hover { background: #fafbff; }
 }
+
+/* MatPaginator overrides — blend into the app look */
+.mat-mdc-paginator {
+  background: transparent;
+  box-shadow: none;
+  border-radius: var(--radius);
+  font-family: var(--font);
+  color: var(--muted);
+
+  .mat-mdc-paginator-range-label,
+  .mat-mdc-paginator-page-size-label,
+  .mat-mdc-paginator-range-actions {
+    color: var(--muted);
+    font-family: var(--font);
+  }
+
+  .mat-mdc-icon-button {
+    color: var(--muted);
+  }
+
+  .mat-mdc-icon-button:hover:not(.mat-mdc-button-disabled) {
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+
+  .mat-mdc-paginator-page-size-select {
+    border-radius: var(--radius-sm);
+  }
+}
